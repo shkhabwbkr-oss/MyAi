@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS · AI Web App</title>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a0f1e 0%, #141b2b 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+            padding: 16px;
+            margin: 0;
+        }
+
+        .jarvis-container {
+            width: 100%;
+            max-width: 700px;
+            background: rgba(18, 25, 40, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 255, 255, 0.25);
+            border-radius: 48px;
+            padding: 28px 24px 32px;
+            box-shadow: 0 25px 50px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 255, 255, 0.1), 0 0 30px rgba(0, 180, 255, 0.2);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .jarvis-container.listening {
+            box-shadow: 0 25px 50px -8px rgba(0, 0, 0, 0.9), 0 0 0 2px #00ffff, 0 0 40px #00aaff;
+        }
+
+        .status-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding: 0 8px;
+        }
+
+        .jarvis-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .jarvis-title i {
+            font-size: 2rem;
+            color: #00e5ff;
+            filter: drop-shadow(0 0 8px #00aaff);
+        }
+
+        .jarvis-title h1 {
+            font-weight: 500;
+            font-size: 1.9rem;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #b0f0ff, #4ad0ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 15px rgba(0, 200, 255, 0.5);
+        }
+
+        .status-badge {
+            background: rgba(0, 30, 40, 0.8);
+            padding: 8px 18px;
+            border-radius: 40px;
+            border: 1px solid #00bcd4;
+            color: #a0f0ff;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
+            transition: all 0.2s;
+        }
+
+        .status-badge i {
+            font-size: 0.8rem;
+            color: #00ffaa;
+        }
+
+        .status-badge.listening-active {
+            border-color: #00ffaa;
+            color: #ccffdd;
+            box-shadow: 0 0 20px #00ffaa80;
+        }
+
+        .conversation-area {
+            background: rgba(6, 12, 22, 0.8);
+            border-radius: 28px;
+            padding: 22px 20px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            backdrop-filter: blur(4px);
+            min-height: 170px;
+            max-height: 280px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #00aaff #1a2a3a;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.7);
+        }
+
+        .conversation-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .conversation-area::-webkit-scrollbar-track {
+            background: #1a2a3a;
+            border-radius: 10px;
+        }
+
+        .conversation-area::-webkit-scrollbar-thumb {
+            background: #00aaff;
+            border-radius: 10px;
+            box-shadow: 0 0 8px #00aaff;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            animation: fadeIn 0.25s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #0e1e2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #00b8d4;
+            color: #7fe0ff;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            box-shadow: 0 0 12px rgba(0, 200, 255, 0.4);
+        }
+
+        .message.user .avatar {
+            background: #1f2a3a;
+            border-color: #aaccff;
+            color: #bbddff;
+        }
+
+        .message.jarvis .avatar {
+            background: #002a33;
+            border-color: #00ffff;
+            color: #00ffff;
+        }
+
+        .bubble {
+            padding: 12px 18px;
+            border-radius: 24px;
+            font-size: 1rem;
+            line-height: 1.5;
+            flex: 1;
+            word-break: break-word;
+            backdrop-filter: blur(4px);
+        }
+
+        .message.user .bubble {
+            background: rgba(0, 100, 150, 0.35);
+            border: 1px solid #2f7f9f;
+            color: #d0f0ff;
+            box-shadow: 0 2px 10px rgba(0, 80, 120, 0.3);
+        }
+
+        .message.jarvis .bubble {
+            background: rgba(0, 50, 70, 0.6);
+            border: 1px solid #00bcd4;
+            color: #b0f5ff;
+            box-shadow: 0 2px 12px rgba(0, 180, 220, 0.2);
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            background: rgba(10, 25, 40, 0.9);
+            border: 1px solid #00bcd4;
+            color: #b0f0ff;
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.3);
+            backdrop-filter: blur(8px);
+        }
+
+        .btn:hover {
+            background: #103040;
+            border-color: #00ffff;
+            box-shadow: 0 0 28px #00ffffaa;
+            transform: scale(1.03);
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn.listening-btn {
+            background: #003a4a;
+            border-color: #00ffaa;
+            color: #aaffdd;
+            box-shadow: 0 0 30px #00ffaa;
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 #00ffaa80; }
+            70% { box-shadow: 0 0 0 18px #00ffaa00; }
+            100% { box-shadow: 0 0 0 0 #00ffaa00; }
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            border-color: #3a5a6a;
+            box-shadow: none;
+            transform: none;
+            animation: none;
+        }
+
+        .btn-text {
+            font-size: 0.9rem;
+            color: #aaccee;
+            text-align: center;
+            margin-top: 8px;
+            letter-spacing: 1px;
+            font-weight: 300;
+            text-transform: uppercase;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .info-text {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #6a9ab0;
+            margin-top: 16px;
+            letter-spacing: 0.5px;
+            border-top: 1px solid rgba(0, 200, 255, 0.15);
+            padding-top: 14px;
+        }
+
+        .info-text i {
+            color: #00aaff;
+            margin-right: 6px;
+        }
+
+        .mic-off-overlay {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="jarvis-container" id="jarvisContainer">
+    <div class="status-header">
+        <div class="jarvis-title">
+            <i class="fas fa-robot"></i>
+            <h1>JARVIS</h1>
+        </div>
+        <div class="status-badge" id="statusBadge">
+            <i class="fas fa-circle"></i>
+            <span id="statusText">Ready</span>
+        </div>
+    </div>
+
+    <div class="conversation-area" id="conversation">
+        <!-- welcome message injected by JS -->
+    </div>
+
+    <div class="controls">
+        <div class="control-item">
+            <button class="btn" id="micBtn" title="Start listening">
+                <i class="fas fa-microphone"></i>
+            </button>
+            <span class="btn-text">LISTEN</span>
+        </div>
+        <div class="control-item">
+            <button class="btn" id="speakBtn" title="Speak last response">
+                <i class="fas fa-volume-up"></i>
+            </button>
+            <span class="btn-text">SPEAK</span>
+        </div>
+    </div>
+
+    <div class="info-text">
+        <i class="fas fa-waveform"></i> Click microphone, speak — JARVIS will respond.
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ----- DOM elements -----
+        const conversationDiv = document.getElementById('conversation');
+        const micBtn = document.getElementById('micBtn');
+        const speakBtn = document.getElementById('speakBtn');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+        const jarvisContainer = document.getElementById('jarvisContainer');
+
+        // ----- state -----
+        let isListening = false;
+        let recognition = null;
+        let lastJarvisMessage = "Hello, I am Jarvis. How can I help you today?";
+        let synth = window.speechSynthesis;
+        let speechUtterance = null;
+
+        // ----- check browser support -----
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            addMessage('jarvis', "Speech recognition is not supported in this browser. Please use Chrome or Edge.");
+            micBtn.disabled = true;
+            statusText.innerText = "Unsupported";
+            statusBadge.classList.remove('listening-active');
+            return;
+        }
+
+        // ----- add message to UI -----
+        function addMessage(sender, text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', sender);
+
+            const avatarDiv = document.createElement('div');
+            avatarDiv.classList.add('avatar');
+            const icon = document.createElement('i');
+            if (sender === 'jarvis') {
+                icon.classList.add('fas', 'fa-robot');
+                lastJarvisMessage = text;  // store last jarvis message for speech
+            } else {
+                icon.classList.add('fas', 'fa-user');
+            }
+            avatarDiv.appendChild(icon);
+
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.classList.add('bubble');
+            bubbleDiv.textContent = text;
+
+            messageDiv.appendChild(avatarDiv);
+            messageDiv.appendChild(bubbleDiv);
+
+            conversationDiv.appendChild(messageDiv);
+            // auto-scroll to bottom
+            conversationDiv.scrollTop = conversationDiv.scrollHeight;
+        }
+
+        // ----- initial welcome message -----
+        addMessage('jarvis', lastJarvisMessage);
+
+        // ----- update status badge & UI -----
+        function setListeningState(active) {
+            isListening = active;
+            if (active) {
+                micBtn.classList.add('listening-btn');
+                micBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i>';
+                statusText.innerText = 'Listening...';
+                statusBadge.classList.add('listening-active');
+                jarvisContainer.classList.add('listening');
+            } else {
+                micBtn.classList.remove('listening-btn');
+                micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+                statusText.innerText = 'Ready';
+                statusBadge.classList.remove('listening-active');
+                jarvisContainer.classList.remove('listening');
+            }
+        }
+
+        // ----- speak text (Jarvis voice) -----
+        function speakText(text) {
+            if (!text || text.trim() === '') return;
+            if (!synth) {
+                console.warn('Speech synthesis not supported');
+                return;
+            }
+
+            // cancel any ongoing speech
+            if (synth.speaking) {
+                synth.cancel();
+            }
+
+            speechUtterance = new SpeechSynthesisUtterance(text);
+            // try to pick a male-ish voice for Jarvis
+            const voices = synth.getVoices();
+            if (voices.length > 0) {
+                // Prefer voices with "male" or "UK" or "Google UK English Male"
+                const preferred = voices.find(v => v.name.includes('Google UK English Male')) ||
+                                  voices.find(v => v.name.includes('Male')) ||
+                                  voices.find(v => v.lang.startsWith('en') && v.name.includes('David')) ||
+                                  voices.find(v => v.lang.startsWith('en'));
+                if (preferred) speechUtterance.voice = preferred;
+            }
+            speechUtterance.rate = 1.0;
+            speechUtterance.pitch = 0.9;
+            speechUtterance.volume = 1;
+            synth.speak(speechUtterance);
+        }
+
+        // ----- process user speech -> generate response -----
+        function generateResponse(userText) {
+            const lower = userText.toLowerCase().trim();
+            let response = '';
+
+            if (lower.includes('hello') || lower.includes('hi ') || lower === 'hi' || lower.includes('hey')) {
+                response = 'Hello sir. How may I assist you today?';
+            } else if (lower.includes('how are you')) {
+                response = 'I am functioning optimally. Thank you for asking.';
+            } else if (lower.includes('your name') || lower.includes('who are you')) {
+                response = 'I am Jarvis, your personal AI assistant.';
+            } else if (lower.includes('time')) {
+                const now = new Date();
+                response = `The current time is ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
+            } else if (lower.includes('date') || lower.includes('day')) {
+                const now = new Date();
+                response = `Today is ${now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}.`;
+            } else if (lower.includes('weather')) {
+                response = 'I cannot access live weather data yet. But it is always sunny in the cloud.';
+            } else if (lower.includes('thank')) {
+                response = 'You are most welcome, sir.';
+            } else if (lower.includes('bye') || lower.includes('goodbye')) {
+                response = 'Goodbye sir. Have a productive day.';
+            } else if (lower.includes('open') || lower.includes('launch')) {
+                response = 'I would love to open applications, but my capabilities are currently limited.';
+            } else if (lower.includes('what can you do') || lower.includes('help')) {
+                response = 'I can listen, talk, tell time, date, and have simple conversations. Try asking about the time or say hello.';
+            } else {
+                // fallback with a touch of Jarvis personality
+                const fallbacks = [
+                    'Interesting request, sir. I will note that.',
+                    'I heard you say: "' + userText + '". I am still learning to understand that.',
+                    'Would you like me to search that? My knowledge base is limited for now.',
+                    'That sounds important. Could you rephrase or ask another question?'
+                ];
+                response = fallbacks[Math.floor(Math.random() * fallbacks.length)];
+            }
+
+            addMessage('jarvis', response);
+            speakText(response);  // Jarvis speaks response automatically
+        }
+
+        // ----- start listening (triggered by mic button) -----
+        function startListening() {
+            if (isListening) {
+                // if already listening, stop it
+                if (recognition) {
+                    recognition.stop();
+                }
+                return;
+            }
+
+            // create new recognition instance each time to avoid state issues
+            if (recognition) {
+                recognition.abort();
+            }
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+            recognition.continuous = false;
+
+            recognition.onstart = function() {
+                setListeningState(true);
+            };
+
+            recognition.onerror = function(event) {
+                console.warn('Speech recognition error:', event.error);
+                setListeningState(false);
+                if (event.error === 'not-allowed') {
+                    addMessage('jarvis', 'Microphone access denied. Please allow microphone permissions.');
+                } else if (event.error === 'no-speech') {
+                    addMessage('jarvis', 'I did not hear anything. Please try again.');
+                } else if (event.error === 'aborted') {
+                    // do nothing, user aborted
+                } else {
+                    addMessage('jarvis', 'I encountered an error while listening. Please try again.');
+                }
+            };
+
+            recognition.onend = function() {
+                setListeningState(false);
+            };
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                if (transcript.trim() !== '') {
+                    addMessage('user', transcript);
+                    generateResponse(transcript);
+                } else {
+                    addMessage('jarvis', 'I didn\'t catch that. Could you say it again?');
+                }
+            };
+
+            recognition.start();
+        }
+
+        // ----- speak the last Jarvis message -----
+        function speakLastJarvis() {
+            if (lastJarvisMessage) {
+                speakText(lastJarvisMessage);
+            } else {
+                speakText('I have nothing to say yet.');
+            }
+        }
+
+        // ----- event listeners -----
+        micBtn.addEventListener('click', startListening);
+
+        speakBtn.addEventListener('click', function() {
+            // if synthesis is speaking, cancel it and speak again? better: stop if currently speaking
+            if (synth.speaking) {
+                synth.cancel();
+            }
+            speakLastJarvis();
+        });
+
+        // preload voices (Chrome bug workaround)
+        if (synth) {
+            synth.onvoiceschanged = function() {
+                // just trigger to load voices
+                synth.getVoices();
+            };
+        }
+
+        // handle edge cases: if user clicks mic while listening, we stop (handled inside startListening)
+        // ensure mic button remains enabled
+        // If speech recognition is unsupported, already disabled above
+
+        // Add a small extra: when jarvis speaks, set status badge (optional)
+        // Not critical
+        // Also ensure that if we navigate away, we cancel speech
+        window.addEventListener('beforeunload', function() {
+            if (synth && synth.speaking) {
+                synth.cancel();
+            }
+            if (recognition) {
+                recognition.abort();
+            }
+        });
+
+        // For better UX, set status badge to 'ready' after a few seconds if nothing happens?
+        // But we already handle via recognition events
+
+        // Additional listener: if speech synthesis ends, update status?
+        // Not necessary
+
+        // handle mic button when recognition is already running but user clicks again: 
+        // we call recognition.stop(), which triggers onend -> setListeningState(false)
+        // but our startListening does stop if isListening. Good.
+    })();
+</script>
+</body>
+</html>
